@@ -1,15 +1,26 @@
-# secrets
-.env
+
+.DS_Store
+.idea
+*.tfstate
+*.tfstate.*
+**.terraform
+**.terraform.lock.*
+**google_credentials.json
+**logs/
+**.env
+**__pycache__/
+.history
+**/ny_taxi_postgres_data/*
+serving_dir
+.ipynb_checkpoints/
+!week_6_stream_processing/avro_example/data/rides.csv
+
+# Local course environments and generated media evidence
+.DEV/
+.venv/
+runs/
+
+# Local additions
 .env.*
 !.env.example
-
-# python / uv
-.venv/
-__pycache__/
 *.pyc
-
-# jupyter
-.ipynb_checkpoints/
-
-# os
-.DS_Store
