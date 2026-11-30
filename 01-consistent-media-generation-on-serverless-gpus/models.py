@@ -66,6 +66,10 @@ class VideoSpec(BaseModel):
     num_inference_steps: int = 20
     guidance_scale: float = 1.0
     guidance_scale_2: float = 1.0  # Wan2.2 A14B has two experts; this is the second one's guidance
+    # Endpoint-only (vLLM-Omni template README): Wan2.2 I2V at 480p needs these. Not in params:
+    # batch_inference.py passes params straight to the Diffusers pipeline.
+    flow_shift: float = 12.0
+    boundary_ratio: float = 0.875
     seed: int = 0
     gpu: str = "H100"
 
