@@ -63,30 +63,36 @@ def save_dotenv(path, values):
     return path
 
 
-def setup_endpoint(env_file=None):
+def setup_endpoint(env_file=None, *, prefix="", ask=False):
     """Return the Endpoint URL and token.
 
     Reads code/.env, then the environment. Prompts for anything still missing.
     Uses getpass for the token so it is never echoed to the notebook output.
+
+    prefix picks one Endpoint's keys when .env holds several, e.g. prefix="QWEN_EDIT_" reads
+    QWEN_EDIT_BASE_URL and QWEN_EDIT_TOKEN. ask=True ignores the saved values and prompts again:
+    a new Endpoint gets a new URL and token.
     """
     env_file = Path(env_file) if env_file else Path(__file__).with_name(".env")
+    url_key, token_key = f"{prefix}BASE_URL", f"{prefix}TOKEN"
     saved = load_dotenv(env_file)
     for key in ("GPU", "PRESET", "ENDPOINT_ID"):
         saved.pop(key, None)
-    base = saved.get("BASE_URL") or os.getenv("BASE_URL") or ""
-    token = saved.get("TOKEN") or os.getenv("TOKEN") or ""
+    base = "" if ask else saved.get(url_key) or os.getenv(url_key) or ""
+    token = "" if ask else saved.get(token_key) or os.getenv(token_key) or ""
+    label = prefix.rstrip("_") or "Endpoint"
     if not base:
-        base = input("Endpoint HTTPS URL: ").strip()
+        base = input(f"{label} HTTPS URL: ").strip()
     if not token:
-        token = getpass("Endpoint token: ").strip()
+        token = getpass(f"{label} token: ").strip()
     base = base.strip().rstrip("/").removesuffix("/v1")
     assert base.startswith("https://"), "Paste the Endpoint's https:// URL"
     assert token, "Paste the Endpoint token"
 
-    os.environ.update(BASE_URL=base, TOKEN=token)
-    saved.update(BASE_URL=base, TOKEN=token)
+    os.environ.update({url_key: base, token_key: token})
+    saved.update({url_key: base, token_key: token})
     save_dotenv(env_file, saved)
-    print(f"Endpoint configured (***{token[-4:]})")
+    print(f"{label} configured (***{token[-4:]})")
     return base, token
 
 
