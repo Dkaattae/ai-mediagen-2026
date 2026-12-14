@@ -51,11 +51,15 @@ class Human(BaseModel):
     waist_in: float = Field(gt=15, lt=70)
     chest_in: float = Field(gt=20, lt=70)
     hair: str = "long curly hair"
+    # Sana barely reads the numbers above as proportions, so the build is also said in words.
+    # Empty keeps the old prompt (and the old images) unchanged.
+    build: str = ""
     seed: int = SANA.seed
 
     def prompt(self) -> str:
+        build = f", {self.build}" if self.build else ""
         return (
-            f"a fashion try-on model with {self.hair}, body measurements: "
+            f"a fashion try-on model with {self.hair}{build}, body measurements: "
             f"height {self.height_in:g} inches, waist {self.waist_in:g} inches, "
             f"chest {self.chest_in:g} inches"
         )

@@ -2,6 +2,39 @@
 
 Status: planned, 2026-12-12. Waiting on the seed 7 single-image turnaround as the baseline.
 
+## Update 2026-12-13: front and back only
+
+Run `runs/tryon-photo/ponytail`: new human (long straight black hair in a high ponytail, a
+`build` phrase for slim, long-legged proportions), seed 7. Outfit photos cut out to white with
+`cutout.py` (rembg, BiRefNet).
+
+- Model views: left side (frame 30) and back (frame 44) from a Wan turnaround of `human.png`,
+  video seed 0. The turn went front → left side → back and reversed, as before.
+- Try-on, seeds 7-10 per view (`tryon/grid.png`): front and back work, the sides don't (pose,
+  framing and face drift with three input images and a soft video frame as image 1).
+- **Decision: no side try-ons.** Key frames are the front and back try-ons only; the video
+  infers the sides. Seeds are picked per view: **front s9, back s7** (both put the bag at her
+  right hip, so that is the rule now, not the left hip).
+- This needs a first-and-last-frame clip (front → back, then back → front), which the
+  Endpoint's `/v1/videos` can't take (see Open questions).
+
+### Next: two video options to try (not run yet)
+
+Key frames: `tryon/front-s9.png` and `tryon/back-s7.png` in `runs/tryon-photo/ponytail`.
+
+1. **First and last frame, as a Job with diffusers (preferred).** `WanImageToVideoPipeline`
+   takes a `last_image`, and the module 1 worker image already has diffusers.
+   - Clip A: front s9 → back s7, 41 frames. Clip B: back s7 → front s9, 41 frames. Stitch them,
+     sharing the back frame: 81 frames, about 5 s at 16 fps.
+   - First check that `last_image` works with the Wan2.2-I2V-A14B checkpoint in the image's
+     diffusers version.
+   - Risk: clip B can turn back the way clip A came. Prompt "keeps turning in the same
+     direction, never turning back" and try 2 video seeds.
+   - Cost estimate: weight loading plus about 2 min of video, about $0.50-0.70 (H200 spot).
+2. **Front only, on the current Endpoint (fallback).** Wan I2V from front s9, like the
+   baseline. Cheaper and already works, but Wan invents the back, so `back-s7.png` isn't used.
+   Use it as the comparison for option 1.
+
 ## Why
 
 Run `runs/tryon-photo/dev` (one front outfit photo, Qwen-Image-Edit-2511, seeds 7-10):
