@@ -1,6 +1,48 @@
 # Plan: three-view try-on and a stitched turnaround
 
-Status: planned, 2026-12-12. Waiting on the seed 7 single-image turnaround as the baseline.
+Status: 2026-12-19, first-and-last-frame turnaround works (option 1, see the update below).
+Accepted with a little shake left. Started 2026-12-12.
+
+## Update 2026-12-19: first and last frame, done
+
+Run `runs/tryon-photo/ponytail/flf` (bucket: `runs/01-consistent-media-generation-on-serverless-gpus/flf-turnaround-1/`).
+Script `flf_turnaround.py`, as a Spot Job on the course worker image (H200, us-central1).
+
+- **Wan2.2 can do first and last frame in diffusers.** `WanImageToVideoPipeline(image=..., last_image=...)`
+  with `Wan-AI/Wan2.2-I2V-A14B-Diffusers` works in the worker image's diffusers 0.39.0. Only
+  the Endpoint's HTTP API can't take a last frame.
+- Clips: A front s9 → back s7, B back s7 → front s9, 41 frames each, 480×832, 20 steps,
+  guidance 1.0, flow_shift 12 (the Endpoint baseline's settings), video seeds 0 and 1.
+  `stitch_turnaround.py` joins every A with every B (dropping B's first frame) into 81 frames,
+  about 5 s at 16 fps.
+- **Full 360 with B seed 0.** A0-B0 and A1-B0 turn past her left side (yellow sleeve), then the
+  back, then her right side (pink sleeve) to the front. B seed 1 turns back past the left side:
+  180 and back again. The prompt's direction words didn't decide it (both A seeds went past her
+  left, not the right side the prompt asked for). The seed did.
+- **Better than the single-image baseline:** the back matches `outfit-back.jpg` (green yoke,
+  light blue panel), the bag stays at her right hip, and it ends exactly on the front try-on, so
+  it loops.
+- **Shake in clip B seed 0:** Wan held frames still and then jumped, about 15 times in that clip
+  (frame-to-frame difference 1, 1, 10, 1, 16, ...). Clip A is smooth. `smooth_video.py` removes
+  the held frames and motion-interpolates the gaps (ffmpeg `minterpolate`), same 81 frames:
+  `turnaround-A0-B0-smooth.mp4`. Better, a little shake and some ghosting on the sleeves remain.
+  **Accepted for now.**
+- Jeans look darker grey from the back. That comes from the back key frame (back s7), not the
+  video model: fix it in the try-on, not the video.
+- Time: 842 s loading the weights (downloaded without `HF_TOKEN`), then **32 s per clip**.
+  Job 20 min, about $1.30 at $3.88/h H200 Spot (2026-12-19). Two failed tries first, about
+  $2.40: the 100 GiB disk was too small for the weights (use 300 GiB), and an MP4 can't be
+  written in place on the bucket mount (write to local temp, then copy).
+
+### Next (not run)
+
+- [ ] More B seeds (6–8) in one Job, and pick one that is smooth *and* keeps turning. A judge
+      check: the sleeve that shows in B's middle frames is pink (the right side), not yellow.
+- [ ] Try 30–40 steps and guidance about 3.5 instead of the Endpoint's 20 / 1.0. The fast
+      settings are the likely cause of the held frames.
+- [ ] Once Wan2.2 is the settled choice: store its weights in the bucket at a pinned revision
+      and load with `local_files_only=True`, so a Job stops spending ~14 min downloading.
+- [ ] Fix the jeans color in the back key frame before the next video.
 
 ## Update 2026-12-13: front and back only
 
@@ -18,7 +60,7 @@ Run `runs/tryon-photo/ponytail`: new human (long straight black hair in a high p
 - This needs a first-and-last-frame clip (front → back, then back → front), which the
   Endpoint's `/v1/videos` can't take (see Open questions).
 
-### Next: two video options to try (not run yet)
+### Next: two video options to try (option 1 done 2026-12-19, see above)
 
 Key frames: `tryon/front-s9.png` and `tryon/back-s7.png` in `runs/tryon-photo/ponytail`.
 

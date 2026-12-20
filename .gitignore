@@ -24,3 +24,6 @@ runs/
 .env.*
 !.env.example
 *.pyc
+
+# HW3 sample images and collages
+03-batch-media-generation-at-scale/hw3/samples/
